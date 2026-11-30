@@ -132,6 +132,100 @@ function bacaTeks(pesan: string): string {
   return jawaban.trim();
 }
 
+// Membaca teks wajib isi (menolak input kosong)
+function bacaTeksWajib(pesan: string): string {
+  while (true) {
+    const hasil: string = bacaTeks(pesan);
+    if (hasil === "") {
+      console.log("[Error] Input tidak boleh kosong! Silakan isi kembali.");
+    } else {
+      return hasil;
+    }
+  }
+}
+
+// Membaca angka dengan validasi: tidak kosong, bukan NaN, dan tidak negatif
+function bacaAngkaValid(pesan: string, bolehNol: boolean): number {
+  while (true) {
+    const mentah: string = bacaTeks(pesan);
+
+    // 1. Cek input kosong
+    if (mentah === "") {
+      console.log("[Error] Input angka tidak boleh kosong!");
+      continue;
+    }
+
+    const angka: number = Number(mentah);
+
+    // 2. Cek bukan angka (NaN) atau tak hingga
+    if (isNaN(angka) || !isFinite(angka)) {
+      console.log(`[Error] "${mentah}" bukan angka yang valid! Masukkan angka.`);
+      continue;
+    }
+
+    // 3. Cek nilai negatif atau nol (sesuai aturan field)
+    if (bolehNol && angka < 0) {
+      console.log("[Error] Nilai tidak boleh negatif (minimal 0)!");
+      continue;
+    }
+    if (!bolehNol && angka <= 0) {
+      console.log("[Error] Nilai harus lebih besar dari 0 (tidak boleh 0 atau negatif)!");
+      continue;
+    }
+
+    return Math.trunc(angka);
+  }
+}
+
+// --- [VALIDASI ID UNIK & INPUT DATA BARANG] ---
+// Meminta ID unik yang belum terdaftar di array daftarBarang
+function bacaIdBarangUnik(): string {
+  while (true) {
+    const idBaru: string = bacaTeksWajib("Masukkan ID Barang (contoh: B006): ").toUpperCase();
+
+    // Cek duplikasi ID menggunakan .find()
+    const duplikat = daftarBarang.find((b) => b.idBarang.toUpperCase() === idBaru);
+    if (duplikat) {
+      console.log(`[Error] ID "${idBaru}" sudah dipakai oleh "${duplikat.namaBarang}"! Gunakan ID lain.`);
+    } else {
+      return idBaru;
+    }
+  }
+}
+
+// Membentuk objek Barang baru dari seluruh input yang sudah tervalidasi
+function buatObjekBarangBaru(): Barang {
+  const idBaru: string = bacaIdBarangUnik();
+  const namaBaru: string = bacaTeksWajib("Masukkan Nama Barang            : ");
+  const kategoriBaru: string = bacaTeksWajib("Masukkan Kategori Barang        : ").toLowerCase();
+  const hargaBaru: number = bacaAngkaValid("Masukkan Harga Satuan (Rp)      : ", false);
+  const stockBaru: number = bacaAngkaValid("Masukkan Jumlah Stock Awal      : ", true);
+
+  return {
+    idBarang: idBaru,
+    namaBarang: namaBaru,
+    kategoriBarang: kategoriBaru,
+    hargaBarang: hargaBaru,
+    stockBarang: stockBaru,
+    tersedia: stockBaru > 0,
+  };
+}
+
+// --- [SIMPAN DATA (.PUSH) & INTEGRASI MENU] ---
+// Fitur 1: Tambah Barang Baru (Create) dan simpan ke array via .push()
+function tambahBarang(): void {
+  console.log("\n-----------------------------------------");
+  console.log("           TAMBAH BARANG BARU            ");
+  console.log("-----------------------------------------");
+
+  const barangBaru: Barang = buatObjekBarangBaru();
+
+  // Menyimpan data baru ke array menggunakan method .push()
+  daftarBarang.push(barangBaru);
+
+  console.log(`\n[Sukses] Barang "${barangBaru.namaBarang}" (ID: ${barangBaru.idBarang}) berhasil ditambahkan!`);
+}
+
 function tampilkanMenu(): void {
   const jumlahTersedia: number = daftarBarang.filter((b) => b.tersedia).length;
   const infoGudang: string = cekRingkasanToko(daftarBarang);
@@ -166,7 +260,7 @@ function mainMenu(): void {
 
     switch (pilihan) {
       case "1":
-        fiturBelumTersedia("Tambah Barang");
+        tambahBarang();
         break;
       case "2":
         fiturBelumTersedia("Lihat Barang");
