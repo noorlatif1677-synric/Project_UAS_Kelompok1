@@ -226,6 +226,97 @@ function tambahBarang(): void {
   console.log(`\n[Sukses] Barang "${barangBaru.namaBarang}" (ID: ${barangBaru.idBarang}) berhasil ditambahkan!`);
 }
 
+// --- [FORMAT TABEL & DETAIL SATU BARANG] ---
+// Menampilkan seluruh data dalam format tabel rapi
+function tampilkanSemuaBarang(): void {
+  console.log("\n-----------------------------------------------------------------------------");
+  console.log("ID    | Nama Barang            | Kategori   | Harga        | Stock | Status");
+  console.log("-----------------------------------------------------------------------------");
+
+  // Penanganan kasus tepi: array daftarBarang kosong
+  if (daftarBarang.length === 0) {
+    console.log("Data barang masih kosong. Silakan tambah barang terlebih dahulu.");
+    console.log("-----------------------------------------------------------------------------");
+    return;
+  }
+
+  for (let i: number = 0; i < daftarBarang.length; i++) {
+    const b = daftarBarang[i];
+    if (!b) continue;
+
+    const statusTeks: string = b.tersedia ? "Tersedia" : "Habis";
+    console.log(
+      `${b.idBarang.padEnd(5)} | ${b.namaBarang.padEnd(22)} | ${b.kategoriBarang.padEnd(10)} | ${formatRupiah(b.hargaBarang).padEnd(12)} | ${String(b.stockBarang).padEnd(5)} | ${statusTeks}`
+    );
+  }
+
+  console.log("-----------------------------------------------------------------------------");
+  console.log(`Total item: ${daftarBarang.length} | Total nilai stock: ${formatRupiah(hitungTotalNilaiStok(daftarBarang))}`);
+}
+
+// --- [READ DETAIL DATA BERDASARKAN ID] ---
+// Menampilkan detail lengkap satu barang berdasarkan ID (menggunakan findIndex & find)
+function lihatBarangById(): void {
+  // Penanganan kasus tepi: data kosong
+  if (daftarBarang.length === 0) {
+    console.log("\n[Info] Data barang masih kosong, tidak ada detail yang bisa ditampilkan.");
+    return;
+  }
+
+  const idCari: string = bacaTeksWajib("Masukkan ID Barang yang ingin dilihat detailnya: ").toUpperCase();
+
+  // Mencari posisi indeks dengan findIndex() dan mengambil objek dengan find()
+  const indeks: number = daftarBarang.findIndex((b) => b.idBarang.toUpperCase() === idCari);
+  const barang = daftarBarang.find((b) => b.idBarang.toUpperCase() === idCari);
+
+  // Penanganan kasus tepi: ID tidak ditemukan
+  if (indeks === -1 || !barang) {
+    console.log(`\n[Error] Barang dengan ID "${idCari}" tidak ditemukan!`);
+    return;
+  }
+
+  const subtotalAset: number = barang.hargaBarang * barang.stockBarang;
+  const statusKetersediaan: string = barang.tersedia ? "Tersedia (Siap Jual)" : "Habis (Perlu Restock)";
+
+  console.log("\n=========================================");
+  console.log(`   DETAIL BARANG (Urutan ke-${indeks + 1})`);
+  console.log("=========================================");
+  console.log(`ID Barang      : ${barang.idBarang}`);
+  console.log(`Nama Barang    : ${barang.namaBarang}`);
+  console.log(`Kategori       : ${barang.kategoriBarang}`);
+  console.log(`Harga Satuan   : ${formatRupiah(barang.hargaBarang)}`);
+  console.log(`Jumlah Stock   : ${barang.stockBarang} unit`);
+  console.log(`Status         : ${statusKetersediaan}`);
+  console.log(`Total Nilai    : ${formatRupiah(subtotalAset)}`);
+  console.log("=========================================");
+}
+
+// --- [SUB-MENU READ & INTEGRASI MENU UTAMA] ---
+// Fitur 2: Lihat Barang (Read) - menggabungkan tampilan semua data & detail per ID
+function lihatBarang(): void {
+  console.log("\n--- MENU LIHAT BARANG (READ) ---");
+  console.log("1. Tampilkan Semua Data Barang");
+  console.log("2. Lihat Detail Satu Barang (berdasarkan ID)");
+  console.log("3. Kembali ke Menu Utama");
+
+  const subPilihan: string = bacaTeks("Pilih opsi tampilan (1-3): ");
+
+  switch (subPilihan) {
+    case "1":
+      tampilkanSemuaBarang();
+      bacaTeks("\nTekan Enter untuk kembali...");
+      break;
+    case "2":
+      lihatBarangById();
+      bacaTeks("\nTekan Enter untuk kembali...");
+      break;
+    case "3":
+      break;
+    default:
+      console.log(`[Error] Pilihan "${subPilihan}" tidak valid! Masukkan angka 1 sampai 3.`);
+  }
+}
+
 function tampilkanMenu(): void {
   const jumlahTersedia: number = daftarBarang.filter((b) => b.tersedia).length;
   const infoGudang: string = cekRingkasanToko(daftarBarang);
@@ -263,7 +354,7 @@ function mainMenu(): void {
         tambahBarang();
         break;
       case "2":
-        fiturBelumTersedia("Lihat Barang");
+        lihatBarang();
         break;
       case "3":
         fiturBelumTersedia("Ubah Barang");
