@@ -15,6 +15,6 @@ Tahun Akademik: 2026/2027
 
 | Nama & NIM | Akun GitHub | Fitur / Bagian Kode yang Dikerjakan | Tautan Pull Request Utama |
 |:---:|---|---|:---:|
-| Christian Rizky Ambarita<br>NIM: 263140701111015 | @christianrizkya-blip | Delete & Transaksi Kasir (penghapusan data yang tidak diperlukan, pengelolaan transaksi pembelian, perhitungan total harga, pembayaran, dan uang kembali) | 
-| Mohammad Noor Latif<br>NIM: 263140701111030 | @noorlatif1677-synric | Create & Update (penambahan data baru, pembaruan informasi barang atau menu, dan memastikan data tersimpan dengan benar) | 
+| Christian Rizky Ambarita<br>NIM: 263140701111015 | @christianrizkya-blip | Delete & Update (penghapusan data yang tidak diperlukan serta pembaruan informasi barang atau menu serta memastikan data tersimpan dengan benar) | 
+| Mohammad Noor Latif<br>NIM: 263140701111030 | @noorlatif1677-synric | Create & Transaksi Kasir (pengelolaan penambahan data baru dan pengelolaan transaksi pembelian, perhitungan total harga, pembayaran, dan uang kembalian) | 
 | Resti Kartika Putri<br>NIM: 263140700111012 | @restikartikaa | Read & Search (tampilan data, melihat detail informasi, dan pencarian data barang atau menu berdasarkan nama atau kata kunci) | 
