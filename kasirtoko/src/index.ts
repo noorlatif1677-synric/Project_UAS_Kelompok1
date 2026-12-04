@@ -132,6 +132,7 @@ function bacaTeks(pesan: string): string {
   return jawaban.trim();
 }
 
+// --- [VALIDASI INPUT DASAR] ---
 // Membaca teks wajib isi (menolak input kosong)
 function bacaTeksWajib(pesan: string): string {
   while (true) {
@@ -317,6 +318,134 @@ function lihatBarang(): void {
   }
 }
 
+// --- [HELPER OPSIONAL & FITUR UPDATE] ---
+// Membaca angka opsional: jika user tekan Enter (kosong), kembalikan nilai lama; jika diisi, tetap divalidasi
+function bacaAngkaOpsional(pesan: string, nilaiLama: number, bolehNol: boolean): number {
+  while (true) {
+    const mentah: string = bacaTeks(pesan);
+
+    // Opsi melewati kolom kosong (pertahankan nilai lama)
+    if (mentah === "") {
+      return nilaiLama;
+    }
+
+    const angka: number = Number(mentah);
+
+    if (isNaN(angka) || !isFinite(angka)) {
+      console.log(`[Error] "${mentah}" bukan angka yang valid! Masukkan angka atau tekan Enter.`);
+      continue;
+    }
+
+    if (bolehNol && angka < 0) {
+      console.log("[Error] Nilai tidak boleh negatif (minimal 0)!");
+      continue;
+    }
+
+    if (!bolehNol && angka <= 0) {
+      console.log("[Error] Nilai harus lebih besar dari 0!");
+      continue;
+    }
+
+    return Math.trunc(angka);
+  }
+}
+
+// Fitur 3: Ubah Barang (Update) berdasarkan ID
+function ubahBarang(): void {
+  console.log("\n-----------------------------------------");
+  console.log("           UBAH DATA BARANG              ");
+  console.log("-----------------------------------------");
+
+  // Kasus tepi: data kosong
+  if (daftarBarang.length === 0) {
+    console.log("[Info] Data barang masih kosong, tidak ada data yang bisa diubah.");
+    return;
+  }
+
+  tampilkanSemuaBarang();
+  const idCari: string = bacaTeksWajib("\nMasukkan ID Barang yang ingin diubah: ").toUpperCase();
+
+  // Mencari data berdasarkan ID menggunakan find()
+  const barang = daftarBarang.find((b) => b.idBarang.toUpperCase() === idCari);
+
+  // Kasus tepi: ID tidak ditemukan
+  if (!barang) {
+    console.log(`[Error] Barang dengan ID "${idCari}" tidak ditemukan!`);
+    return;
+  }
+
+  // Menampilkan data lama sebelum diubah
+  console.log("\n--- Data Lama Barang ---");
+  console.log(`ID Barang : ${barang.idBarang}`);
+  console.log(`Nama      : ${barang.namaBarang}`);
+  console.log(`Kategori  : ${barang.kategoriBarang}`);
+  console.log(`Harga     : ${formatRupiah(barang.hargaBarang)}`);
+  console.log(`Stock     : ${barang.stockBarang}`);
+  console.log("------------------------");
+  console.log("(Tekan Enter langsung pada kolom yang tidak ingin diubah)\n");
+
+  const namaBaru: string = bacaTeks(`Nama Baru [${barang.namaBarang}]     : `);
+  const kategoriBaru: string = bacaTeks(`Kategori Baru [${barang.kategoriBarang}] : `).toLowerCase();
+  const hargaBaru: number = bacaAngkaOpsional(`Harga Baru [${barang.hargaBarang}]    : `, barang.hargaBarang, false);
+  const stockBaru: number = bacaAngkaOpsional(`Stock Baru [${barang.stockBarang}]    : `, barang.stockBarang, true);
+
+  if (namaBaru !== "") {
+    barang.namaBarang = namaBaru;
+  }
+  if (kategoriBaru !== "") {
+    barang.kategoriBarang = kategoriBaru;
+  }
+  barang.hargaBarang = hargaBaru;
+  barang.stockBarang = stockBaru;
+  barang.tersedia = stockBaru > 0;
+
+  console.log(`\n[Sukses] Data barang "${barang.namaBarang}" (ID: ${barang.idBarang}) berhasil diperbarui!`);
+}
+
+// --- [FITUR DELETE DENGAN KONFIRMASI Y/N] ---
+// Fitur 4: Hapus Barang (Delete) berdasarkan ID menggunakan findIndex() & splice()
+function hapusBarang(): void {
+  console.log("\n-----------------------------------------");
+  console.log("           HAPUS DATA BARANG             ");
+  console.log("-----------------------------------------");
+
+  // Kasus tepi: data kosong
+  if (daftarBarang.length === 0) {
+    console.log("[Info] Data barang masih kosong, tidak ada data yang bisa dihapus.");
+    return;
+  }
+
+  tampilkanSemuaBarang();
+  const idHapus: string = bacaTeksWajib("\nMasukkan ID Barang yang ingin dihapus: ").toUpperCase();
+
+  // Mencari posisi indeks barang menggunakan findIndex()
+  const indeks: number = daftarBarang.findIndex((b) => b.idBarang.toUpperCase() === idHapus);
+  const targetBarang = daftarBarang[indeks];
+
+  // Kasus tepi: ID tidak ditemukan
+  if (indeks === -1 || !targetBarang) {
+    console.log(`[Error] Barang dengan ID "${idHapus}" tidak ditemukan!`);
+    return;
+  }
+
+  // Konfirmasi Y/N yang tervalidasi sebelum penghapusan
+  while (true) {
+    const konfirmasi: string = bacaTeks(`Yakin ingin menghapus "${targetBarang.namaBarang}" (${targetBarang.idBarang})? (Y/N): `).toUpperCase();
+
+    if (konfirmasi === "Y") {
+      // Menghapus elemen dari array menggunakan splice()
+      daftarBarang.splice(indeks, 1);
+      console.log(`\n[Sukses] Barang "${targetBarang.namaBarang}" (ID: ${targetBarang.idBarang}) telah dihapus.`);
+      break;
+    } else if (konfirmasi === "N") {
+      console.log("\n[Info] Penghapusan dibatalkan. Data tetap tersimpan.");
+      break;
+    } else {
+      console.log('[Error] Pilihan tidak valid! Ketik "Y" untuk ya atau "N" untuk batal.');
+    }
+  }
+}
+
 function tampilkanMenu(): void {
   const jumlahTersedia: number = daftarBarang.filter((b) => b.tersedia).length;
   const infoGudang: string = cekRingkasanToko(daftarBarang);
@@ -357,10 +486,12 @@ function mainMenu(): void {
         lihatBarang();
         break;
       case "3":
-        fiturBelumTersedia("Ubah Barang");
+        ubahBarang();
+        bacaTeks("\nTekan Enter untuk kembali ke menu utama...");
         break;
       case "4":
-        fiturBelumTersedia("Hapus Barang");
+        hapusBarang();
+        bacaTeks("\nTekan Enter untuk kembali ke menu utama...");
         break;
       case "5":
         fiturBelumTersedia("Cari Barang");
