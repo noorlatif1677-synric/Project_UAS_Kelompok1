@@ -446,7 +446,7 @@ function hapusBarang(): void {
   }
 }
 
-// --- LOGIKA PENCARIAN & FILTER TAMBAHAN] ---
+// --- [LOGIKA PENCARIAN & FILTER TAMBAHAN] ---
 // Menyaring daftarBarang berdasarkan kata kunci (case-insensitive) + filter status & harga maksimal
 function filterDataBarang(kataKunci: string, hanyaTersedia: boolean, hargaMaksimal: number): Barang[] {
   const kunciKecil: string = kataKunci.toLowerCase();
@@ -518,6 +518,145 @@ function cariBarang(): void {
   console.log("=============================================================================");
 }
 
+// --- [STRUKTUR KERANJANG & CETAK STRUK] ---
+interface ItemKeranjang {
+  idBarang: string;
+  namaBarang: string;
+  hargaSatuan: number;
+  jumlahBeli: number;
+  subtotal: number;
+}
+
+// Mencetak struk transaksi kasir lengkap dengan rincian item, total, bayar, dan kembalian
+function cetakStrukTransaksi(keranjang: ItemKeranjang[], total: number, bayar: number, kembalian: number): void {
+  console.log("\n=========================================");
+  console.log("        STRUK PEMBAYARAN KASIR           ");
+  console.log("             TOKO BRAWIJAYA              ");
+  console.log("=========================================");
+
+  keranjang.forEach((item, index) => {
+    console.log(`${index + 1}. ${item.namaBarang} (${item.idBarang})`);
+    console.log(`   ${item.jumlahBeli} x ${formatRupiah(item.hargaSatuan)} = ${formatRupiah(item.subtotal)}`);
+  });
+
+  console.log("-----------------------------------------");
+  console.log(`Total Belanja : ${formatRupiah(total)}`);
+  console.log(`Tunai Bayar   : ${formatRupiah(bayar)}`);
+  console.log(`Kembalian     : ${formatRupiah(kembalian)}`);
+  console.log("=========================================");
+  console.log("   Terima kasih telah berbelanja!        ");
+  console.log("=========================================");
+}
+
+// --- [LOGIKA TRANSAKSI & PENGURANGAN STOK] ---
+// Fitur 6: Transaksi Kasir (pilih barang ke keranjang -> bayar -> cetak struk -> potong stok)
+function transaksiKasir(): void {
+  console.log("\n-----------------------------------------");
+  console.log("             TRANSAKSI KASIR             ");
+  console.log("-----------------------------------------");
+
+  // Cek apakah ada barang yang stoknya tersedia
+  const adaStokTersedia: boolean = daftarBarang.some((b) => b.tersedia && b.stockBarang > 0);
+  if (!adaStokTersedia) {
+    console.log("[Info] Semua stok barang sedang habis. Tidak dapat melakukan transaksi.");
+    return;
+  }
+
+  tampilkanSemuaBarang();
+
+  const keranjang: ItemKeranjang[] = [];
+  let lanjutInput: boolean = true;
+
+  // Tahap 1: Memasukkan barang ke keranjang belanja
+  while (lanjutInput) {
+    const idBeli: string = bacaTeksWajib("\nMasukkan ID Barang (atau ketik SELESAI untuk bayar): ").toUpperCase();
+
+    if (idBeli === "SELESAI") {
+      break;
+    }
+
+    const barang = daftarBarang.find((b) => b.idBarang.toUpperCase() === idBeli);
+    if (!barang) {
+      console.log(`[Error] Barang dengan ID "${idBeli}" tidak ditemukan!`);
+      continue;
+    }
+
+    // Hitung stok tersisa setelah dikurangi item yang sudah masuk keranjang saat ini
+    const itemDiKeranjang = keranjang.find((k) => k.idBarang === barang.idBarang);
+    const sudahDipesan: number = itemDiKeranjang ? itemDiKeranjang.jumlahBeli : 0;
+    const sisaStokBisaDibeli: number = barang.stockBarang - sudahDipesan;
+
+    if (!barang.tersedia || sisaStokBisaDibeli <= 0) {
+      console.log(`[Error] Stok "${barang.namaBarang}" sudah habis / mencapai batas maksimum keranjang!`);
+      continue;
+    }
+
+    const qty: number = bacaAngkaValid(`Jumlah beli "${barang.namaBarang}" (maks ${sisaStokBisaDibeli}): `, false);
+    if (qty > sisaStokBisaDibeli) {
+      console.log(`[Error] Jumlah beli (${qty}) melebihi sisa stok yang tersedia (${sisaStokBisaDibeli})!`);
+      continue;
+    }
+
+    // Masukkan ke keranjang atau tambahkan qty jika barang sudah ada di keranjang
+    if (itemDiKeranjang) {
+      itemDiKeranjang.jumlahBeli += qty;
+      itemDiKeranjang.subtotal = itemDiKeranjang.jumlahBeli * itemDiKeranjang.hargaSatuan;
+    } else {
+      keranjang.push({
+        idBarang: barang.idBarang,
+        namaBarang: barang.namaBarang,
+        hargaSatuan: barang.hargaBarang,
+        jumlahBeli: qty,
+        subtotal: barang.hargaBarang * qty,
+      });
+    }
+
+    console.log(`[Keranjang] +${qty} ${barang.namaBarang} (${formatRupiah(barang.hargaBarang * qty)})`);
+
+    const tanyaLanjut: string = bacaTeks("Tambah barang lain ke keranjang? (Y/N, default Y): ").toUpperCase();
+    if (tanyaLanjut === "N") {
+      lanjutInput = false;
+    }
+  }
+
+  // Kasus tepi: user mengetik SELESAI saat keranjang masih kosong
+  if (keranjang.length === 0) {
+    console.log("\n[Info] Transaksi dibatalkan karena keranjang belanja kosong.");
+    return;
+  }
+
+  // Tahap 2: Hitung total belanja & proses pembayaran
+  let totalBelanja: number = 0;
+  for (const item of keranjang) {
+    totalBelanja += item.subtotal;
+  }
+
+  console.log(`\nTotal yang harus dibayar: ${formatRupiah(totalBelanja)}`);
+
+  let uangBayar: number = 0;
+  while (true) {
+    uangBayar = bacaAngkaValid("Masukkan Uang Pembayaran (Rp) : ", false);
+    if (uangBayar < totalBelanja) {
+      console.log(`[Error] Uang pembayaran kurang ${formatRupiah(totalBelanja - uangBayar)}! Silakan masukkan nominal yang cukup.`);
+    } else {
+      break;
+    }
+  }
+
+  // Tahap 3: Kurangi stok permanen di daftarBarang & cetak struk
+  for (const item of keranjang) {
+    const barangAsli = daftarBarang.find((b) => b.idBarang === item.idBarang);
+    if (barangAsli) {
+      barangAsli.stockBarang -= item.jumlahBeli;
+      barangAsli.tersedia = barangAsli.stockBarang > 0;
+    }
+  }
+
+  const kembalian: number = uangBayar - totalBelanja;
+  cetakStrukTransaksi(keranjang, totalBelanja, uangBayar, kembalian);
+}
+
+// --- [TAMPILAN MENU UTAMA & LOOPING] ---
 function tampilkanMenu(): void {
   const jumlahTersedia: number = daftarBarang.filter((b) => b.tersedia).length;
   const infoGudang: string = cekRingkasanToko(daftarBarang);
@@ -538,10 +677,7 @@ function tampilkanMenu(): void {
   console.log("7. Keluar");
 }
 
-function fiturBelumTersedia(namaFitur: string): void {
-  console.log(`\n>> Fitur "${namaFitur}" akan dikerjakan pada progress berikutnya.`);
-}
-
+// --- [LOOPING MENU UTAMA & SWITCH CASE] ---
 function mainMenu(): void {
   inisialisasiKatalog();
   let berjalan: boolean = true;
@@ -570,7 +706,8 @@ function mainMenu(): void {
         bacaTeks("\nTekan Enter untuk kembali ke menu utama...");
         break;
       case "6":
-        fiturBelumTersedia("Transaksi Kasir");
+        transaksiKasir();
+        bacaTeks("\nTekan Enter untuk kembali ke menu utama...");
         break;
       case "7":
         berjalan = false;
