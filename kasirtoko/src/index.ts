@@ -446,6 +446,78 @@ function hapusBarang(): void {
   }
 }
 
+// --- LOGIKA PENCARIAN & FILTER TAMBAHAN] ---
+// Menyaring daftarBarang berdasarkan kata kunci (case-insensitive) + filter status & harga maksimal
+function filterDataBarang(kataKunci: string, hanyaTersedia: boolean, hargaMaksimal: number): Barang[] {
+  const kunciKecil: string = kataKunci.toLowerCase();
+
+  return daftarBarang.filter((b) => {
+    // 1. Pencocokan kata kunci case-insensitive pada ID, Nama, atau Kategori
+    const cocokKataKunci: boolean =
+      kunciKecil === "" ||
+      b.idBarang.toLowerCase().includes(kunciKecil) ||
+      b.namaBarang.toLowerCase().includes(kunciKecil) ||
+      b.kategoriBarang.toLowerCase().includes(kunciKecil);
+
+    // 2. Filter tambahan: status ketersediaan (jika dipilih hanya yang tersedia)
+    const cocokStatus: boolean = !hanyaTersedia || b.tersedia;
+
+    // 3. Filter tambahan: batas harga maksimal (0 berarti tanpa batas harga)
+    const cocokHarga: boolean = hargaMaksimal === 0 || b.hargaBarang <= hargaMaksimal;
+
+    return cocokKataKunci && cocokStatus && cocokHarga;
+  });
+}
+
+// --- [ANTARMUKA SEARCH & TAMPILAN JUMLAH HASIL] ---
+// Fitur 5: Cari Barang (Search) dengan kata kunci + filter tambahan + tampilan jumlah hasil
+function cariBarang(): void {
+  console.log("\n-----------------------------------------");
+  console.log("          CARI & FILTER BARANG           ");
+  console.log("-----------------------------------------");
+
+  // Penanganan kasus tepi: data kosong
+  if (daftarBarang.length === 0) {
+    console.log("[Info] Data barang masih kosong, tidak ada data yang bisa dicari.");
+    return;
+  }
+
+  // 1. Input kata kunci (boleh kosong jika ingin menggunakan filter saja)
+  const kataKunci: string = bacaTeks("Kata kunci (ID/Nama/Kategori, Enter = semua): ");
+
+  // 2. Filter tambahan 1: Status stok tersedia
+  const tanyaTersedia: string = bacaTeks("Hanya tampilkan barang yang tersedia? (Y/N, default N): ").toUpperCase();
+  const hanyaTersedia: boolean = tanyaTersedia === "Y";
+
+  // 3. Filter tambahan 2: Batas harga maksimal (0 = semua harga)
+  const hargaMaks: number = bacaAngkaOpsional("Batas harga maksimal Rp (Enter = tanpa batas)    : ", 0, true);
+
+  // Jalankan pencarian dan penyaringan
+  const hasilPencarian: Barang[] = filterDataBarang(kataKunci, hanyaTersedia, hargaMaks);
+
+  console.log("\n=============================================================================");
+  console.log(`HASIL PENCARIAN: Ditemukan ${hasilPencarian.length} dari ${daftarBarang.length} barang`);
+  console.log("=============================================================================");
+
+  if (hasilPencarian.length === 0) {
+    console.log("Tidak ada barang yang sesuai dengan kata kunci dan kriteria filter tersebut.");
+    console.log("=============================================================================");
+    return;
+  }
+
+  console.log("ID    | Nama Barang            | Kategori   | Harga        | Stock | Status");
+  console.log("-----------------------------------------------------------------------------");
+
+  hasilPencarian.forEach((b) => {
+    const statusTeks: string = b.tersedia ? "Tersedia" : "Habis";
+    console.log(
+      `${b.idBarang.padEnd(5)} | ${b.namaBarang.padEnd(22)} | ${b.kategoriBarang.padEnd(10)} | ${formatRupiah(b.hargaBarang).padEnd(12)} | ${String(b.stockBarang).padEnd(5)} | ${statusTeks}`
+    );
+  });
+
+  console.log("=============================================================================");
+}
+
 function tampilkanMenu(): void {
   const jumlahTersedia: number = daftarBarang.filter((b) => b.tersedia).length;
   const infoGudang: string = cekRingkasanToko(daftarBarang);
@@ -494,7 +566,8 @@ function mainMenu(): void {
         bacaTeks("\nTekan Enter untuk kembali ke menu utama...");
         break;
       case "5":
-        fiturBelumTersedia("Cari Barang");
+        cariBarang();
+        bacaTeks("\nTekan Enter untuk kembali ke menu utama...");
         break;
       case "6":
         fiturBelumTersedia("Transaksi Kasir");
